@@ -1768,6 +1768,24 @@ def test_wavebars_nbars_validation():
     plt.close(fig)
 
 
+def test_wavebars_stereo_deprecated(y, sr):
+    fig, ax = plt.subplots()
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", FutureWarning)
+            librosa.display.wavebars(y, sr=sr, ax=ax)
+
+        ys = librosa.util.stack([y, 2 * y])
+        with pytest.warns(
+            FutureWarning,
+            match=r"(?s)wavebars\(\).*1\.1\.0.*1\.2\.0",
+        ) as record:
+            librosa.display.wavebars(ys, sr=sr, ax=ax)
+        assert len(record) == 1
+    finally:
+        plt.close(fig)
+
+
 def test_wavebars_cartesian_transform(y, sr):
     fig, ax = plt.subplots()
     try:
@@ -3582,6 +3600,19 @@ def test_adaptive_formatter_base_not_implemented():
     formatter = AdaptiveFormatterBase()
     with pytest.raises(librosa.LibrosaNotImplementedError):
         formatter._format_tick(0.0)
+
+
+def test_formatters_unattached_errors():
+    time_fmt = librosa.display.TimeFormatter()
+    with pytest.raises(librosa.ParameterValueError, match="attached to an axis"):
+        time_fmt(0.0)
+
+    note_fmt = librosa.display.NoteFormatter()
+    with pytest.raises(librosa.ParameterValueError, match="attached to an axis"):
+        note_fmt(440.0)
+
+    with pytest.raises(librosa.ParameterValueError, match="view limits"):
+        note_fmt._format_tick(440.0)
 
 
 def test_chroma_svara_formatter_default_sa():
